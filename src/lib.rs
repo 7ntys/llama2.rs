@@ -28,7 +28,7 @@ pub fn entry_point(
     let tokenizer = Tokenizer::new(tokenizer_path.as_str(), &transformer.cfg)?;
     let mut sampler = Sampler::build_sampler(temperature, seed, top_p);
 
-    let mut timer: Option<Instant> = None;
+    let mut timer_decode: Option<Instant> = None;
 
     // Create a story :
     let mut token = 1;
@@ -39,10 +39,16 @@ pub fn entry_point(
     let prompt_tokens = tokenizer.encode(&prompt);
 
     // hard kv cache limit
+    let prefill_timer: Instant = Instant::now();
+    let mut time_elapsed_prefill: f64 = 0.0;
     while pos < transformer.cfg.seq_len {
         let logits = transformer.forward(token, pos);
         let next: usize;
 
+        if pos == prompt_tokens.len() - 1 {
+            time_elapsed_prefill = prefill_timer.elapsed().as_secs_f64();
+            timer_decode = Some(Instant::now());
+        }
         if pos < prompt_tokens.len() - 1 {
             next = prompt_tokens[pos + 1];
         } else {
@@ -59,16 +65,16 @@ pub fn entry_point(
 
         pos += 1;
         token = next;
-        if timer.is_none() {
-            timer = Some(Instant::now());
-        }
     }
 
-    if let Some(t) = timer {
-        let elapsed = t.elapsed().as_secs_f64();
+    if let Some(t) = timer_decode {
+        let time_elapsed_decode = t.elapsed().as_secs_f64();
 
-        let token_per_second = pos as f64 / elapsed;
-        eprintln!("tok/s : {token_per_second}");
+        let token_per_second_decode = (pos - prompt_tokens.len()) as f64 / time_elapsed_decode;
+        let token_per_second_prefill = prompt_tokens.len() as f64 / time_elapsed_prefill;
+        eprintln!(
+            "Prefill toks/s: {token_per_second_prefill}\nDecode tok/s : {token_per_second_decode}"
+        );
     }
 
     Ok(())
