@@ -6,3 +6,6 @@
 
 # The learner's personal profile, read by the AI tutor (copy LEARNER.example.md)
 /LEARNER.md
+
+# Personal kanban of the roadmap to a mini-vLLM
+/KANBAN.md

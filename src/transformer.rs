@@ -158,7 +158,7 @@ impl Transformer {
                 for p in 0..=pos {
                     let start_cache = l * self.cfg.seq_len * self.cfg.kv_dim
                         + p * self.cfg.kv_dim
-                        + h * self.cfg.head_size;
+                        + (h / self.cfg.kv_mul) * self.cfg.head_size;
                     let score = dot_product(
                         &self.state.q[q_offset + h * self.cfg.head_size
                             ..q_offset + (h + 1) * self.cfg.head_size],
@@ -181,7 +181,7 @@ impl Transformer {
                 for p in 0..=pos {
                     let start_cache = l * self.cfg.seq_len * self.cfg.kv_dim
                         + p * self.cfg.kv_dim
-                        + h * self.cfg.head_size;
+                        + (h / self.cfg.kv_mul) * self.cfg.head_size;
                     let weight = self.state.attention_scores[h * self.cfg.seq_len + p];
                     for i in 0..self.cfg.head_size {
                         self.state.scratch[out_start + i] +=
@@ -397,7 +397,7 @@ impl Transformer {
             for t in 0..=pos {
                 let start_cache = l * self.cfg.seq_len * self.cfg.kv_dim
                     + t * self.cfg.kv_dim
-                    + h * self.cfg.head_size;
+                    + (h / self.cfg.kv_mul) * self.cfg.head_size;
                 let score = dot_product(
                     &self.state.q[h * self.cfg.head_size..(h + 1) * self.cfg.head_size],
                     &self.state.key_cache[start_cache..start_cache + self.cfg.head_size],
@@ -418,7 +418,7 @@ impl Transformer {
             for t in 0..=pos {
                 let start_cache = l * self.cfg.seq_len * self.cfg.kv_dim
                     + t * self.cfg.kv_dim
-                    + h * self.cfg.head_size;
+                    + (h / self.cfg.kv_mul) * self.cfg.head_size;
                 for i in 0..self.cfg.head_size {
                     self.state.scratch[h * self.cfg.head_size + i] += self.state.attention_scores
                         [h * self.cfg.seq_len + t]

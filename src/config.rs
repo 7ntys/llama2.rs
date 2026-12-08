@@ -15,6 +15,7 @@ pub struct Config {
     pub(crate) kv_dim: usize,
     pub(crate) head_size: usize,
     pub(crate) shared_weights: bool,
+    pub(crate) kv_mul: usize,
 }
 
 impl Config {
@@ -38,18 +39,22 @@ impl Config {
         let shared_weights = values[5] > 0;
         let head_size = values[0] as usize / values[3] as usize;
         let kv_dim = values[4] as usize * head_size;
+        let n_heads = values[3] as usize;
+        let n_kv_heads = values[4] as usize;
+        let kv_mul = n_heads / n_kv_heads;
 
         Config {
             transformer_dimension: values[0] as usize,
             hidden_dimension: values[1] as usize,
             n_layers: values[2] as usize,
-            n_heads: values[3] as usize,
-            n_kv_heads: values[4] as usize,
+            n_heads,
+            n_kv_heads,
             vocab_size: vocab_size as usize,
             seq_len: values[6] as usize,
             shared_weights,
             head_size,
             kv_dim,
+            kv_mul,
         }
     }
 
