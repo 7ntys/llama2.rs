@@ -28,54 +28,49 @@ pub fn entry_point(
     let tokenizer = Tokenizer::new(tokenizer_path.as_str(), &transformer.cfg)?;
     let mut sampler = Sampler::build_sampler(temperature, seed, top_p);
 
-    let mut timer_decode: Option<Instant> = None;
-
-    // Create a story :
-    let mut token = 1;
-    let mut pos = 0;
     let mut output = std::io::stdout();
 
-    // Test encoding prompt:
+    // Encode prompt (starts with BOS = 1):
     let prompt_tokens = tokenizer.encode(&prompt);
+    if prompt_tokens.len() > transformer.cfg.seq_len {
+        return Err(Error::other("prompt is longer than seq_len"));
+    }
 
-    // hard kv cache limit
+    // Prefill: the whole prompt in one batched forward.
     let prefill_timer: Instant = Instant::now();
-    let mut time_elapsed_prefill: f64 = 0.0;
-    while pos < transformer.cfg.seq_len {
-        let logits = transformer.forward(token, pos);
-        let next: usize;
+    let logits = transformer.forward_batch(&prompt_tokens, 0);
+    let time_elapsed_prefill = prefill_timer.elapsed().as_secs_f64();
+    let mut next = sampler.sample(logits);
 
-        if pos == prompt_tokens.len() - 1 {
-            time_elapsed_prefill = prefill_timer.elapsed().as_secs_f64();
-            timer_decode = Some(Instant::now());
-        }
-        if pos < prompt_tokens.len() - 1 {
-            next = prompt_tokens[pos + 1];
-        } else {
-            next = sampler.sample(logits);
-        }
+    // Echo the prompt itself (BOS excluded).
+    for i in 1..prompt_tokens.len() {
+        output.write_all(tokenizer.decode(prompt_tokens[i - 1], prompt_tokens[i]))?;
+    }
+    output.flush()?;
 
-        if next == 1 {
-            break;
-        }
-
-        let value = tokenizer.decode(token, next);
-        output.write_all(value)?;
+    // Decode: one token at a time.
+    let timer_decode = Instant::now();
+    let mut pos = prompt_tokens.len() - 1;
+    let mut token = prompt_tokens[pos];
+    while next != 1 {
+        output.write_all(tokenizer.decode(token, next))?;
         output.flush()?;
 
         pos += 1;
         token = next;
+        if pos >= transformer.cfg.seq_len {
+            break;
+        }
+        let logits = transformer.forward(token, pos);
+        next = sampler.sample(logits);
     }
 
-    if let Some(t) = timer_decode {
-        let time_elapsed_decode = t.elapsed().as_secs_f64();
-
-        let token_per_second_decode = (pos - prompt_tokens.len()) as f64 / time_elapsed_decode;
-        let token_per_second_prefill = prompt_tokens.len() as f64 / time_elapsed_prefill;
-        eprintln!(
-            "Prefill toks/s: {token_per_second_prefill}\nDecode tok/s : {token_per_second_decode}"
-        );
-    }
+    let time_elapsed_decode = timer_decode.elapsed().as_secs_f64();
+    let token_per_second_decode = pos.saturating_sub(prompt_tokens.len()) as f64 / time_elapsed_decode;
+    let token_per_second_prefill = prompt_tokens.len() as f64 / time_elapsed_prefill;
+    eprintln!(
+        "Prefill toks/s: {token_per_second_prefill}\nDecode tok/s : {token_per_second_decode}"
+    );
 
     Ok(())
 }

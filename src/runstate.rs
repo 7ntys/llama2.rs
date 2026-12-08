@@ -17,14 +17,14 @@ pub struct RunState {
 
 impl RunState {
     pub fn new(cfg: &Config) -> Self {
-        let x: Vec<f32> = vec![0.0; cfg.transformer_dimension];
-        let scratch: Vec<f32> = vec![0.0; cfg.transformer_dimension];
-        let attention_out: Vec<f32> = vec![0.0; cfg.transformer_dimension];
+        let x: Vec<f32> = vec![0.0; cfg.transformer_dimension * cfg.seq_len];
+        let scratch: Vec<f32> = vec![0.0; cfg.transformer_dimension * cfg.seq_len];
+        let attention_out: Vec<f32> = vec![0.0; cfg.transformer_dimension * cfg.seq_len];
 
-        let ffn_gate: Vec<f32> = vec![0.0; cfg.hidden_dimension];
-        let ffn_up: Vec<f32> = vec![0.0; cfg.hidden_dimension];
+        let ffn_gate: Vec<f32> = vec![0.0; cfg.hidden_dimension * cfg.seq_len];
+        let ffn_up: Vec<f32> = vec![0.0; cfg.hidden_dimension * cfg.seq_len];
 
-        let q: Vec<f32> = vec![0.0; cfg.transformer_dimension];
+        let q: Vec<f32> = vec![0.0; cfg.transformer_dimension * cfg.seq_len];
         let attention_scores: Vec<f32> = vec![0.0; cfg.n_heads * cfg.seq_len];
 
         let logits: Vec<f32> = vec![0.0; cfg.vocab_size];

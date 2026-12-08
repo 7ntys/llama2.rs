@@ -46,6 +46,18 @@ pub fn matmul(x: &[f32], w: &[f32], o: &mut [f32], n: usize, d: usize) {
     }
 }
 
+pub fn matmul_batch(x: &[f32], w: &[f32], o: &mut [f32], n: usize, d: usize, t: usize) {
+    for i in 0..d {
+        for k in 0..t {
+            let mut val = 0.0;
+            for j in 0..n {
+                val += w[i * n + j] * x[k * n + j];
+            }
+            o[k * d + i] = val;
+        }
+    }
+}
+
 pub fn dot_product(a: &[f32], b: &[f32]) -> f32 {
     assert_eq!(a.len(), b.len());
     let mut score = 0.0;
@@ -113,6 +125,23 @@ mod tests {
         let expected = vec![7.0, 16.0];
 
         for i in 0..d {
+            assert_eq!(o[i], expected[i])
+        }
+    }
+    #[test]
+    fn verify_matmul_batch() {
+        let x: Vec<f32> = vec![1.0, 0.0, 2.0, 0.0, 1.0, 1.0];
+        let w: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let d = 2;
+        let n = 3;
+        let t = 2;
+
+        let mut o: Vec<f32> = vec![0.0; d * t];
+        matmul_batch(&x, &w, &mut o, n, d, t);
+
+        let expected = vec![7.0, 16.0, 5.0, 11.0];
+
+        for i in 0..d * t {
             assert_eq!(o[i], expected[i])
         }
     }
