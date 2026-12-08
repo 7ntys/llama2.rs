@@ -25,6 +25,10 @@ struct Args {
     /// Your prompt
     #[arg(short = 'i', long, default_value = "")]
     prompt: String,
+
+    /// Max number of generated tokens (prompt not counted), 0 => unlimited
+    #[arg(short = 'n', long, default_value_t = 256)]
+    max_tokens: usize,
 }
 
 fn main() {
@@ -36,6 +40,7 @@ fn main() {
         args.seed,
         args.top_p,
         args.prompt,
+        args.max_tokens,
     )
     .unwrap()
 }

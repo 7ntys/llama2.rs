@@ -22,6 +22,7 @@ pub fn generate(
     transformer: &mut Transformer,
     sampler: &mut Sampler,
     output: &mut impl Write,
+    max_tokens: usize,
 ) -> Result<GenerateStats, Error> {
     let ttft_timer_start = Instant::now();
     // Encode prompt (starts with BOS = 1):
@@ -53,6 +54,12 @@ pub fn generate(
         if let Some(last) = last_token_pushed {
             itl.push(now - last);
         }
+
+        // Did we reach max_tokens ?
+        if itl.len() + 1 == max_tokens {
+            break;
+        }
+
         last_token_pushed = Some(now);
         pos += 1;
         token = next;
@@ -87,6 +94,7 @@ pub fn entry_point(
     seed: u64,
     top_p: f32,
     prompt: String,
+    max_tokens: usize,
 ) -> Result<(), Error> {
     let mut transformer = Transformer::build_transformer(weight_path.as_str())?;
     let tokenizer = Tokenizer::new(tokenizer_path.as_str(), &transformer.cfg)?;
@@ -99,6 +107,7 @@ pub fn entry_point(
         &mut transformer,
         &mut sampler,
         &mut output,
+        max_tokens,
     )?;
 
     let total_decode_duration: Duration = stats.itl.iter().sum();
